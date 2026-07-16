@@ -63,9 +63,31 @@ test/smoke.js        Ops + git store smoke test
 Dockerfile, fly.toml Deployment
 ```
 
+## Quality-of-life features
+
+Beyond chat editing, the UI supports:
+
+- **Direct editing.** Click any step to edit/move/delete it, click a phase header to
+  rename/reorder/remove it, and use the per-cell **+ step** button — every action commits
+  through the same canonical ops (no AI), so attribution and history are unchanged.
+- **Undo & restore.** *Undo last change* in the header, or open History and *Restore this
+  revision* to roll back — each is a new commit, nothing is lost.
+- **Per-commit diff.** Selecting a revision highlights the steps it added / edited / moved and
+  summarizes the change count.
+- **SVG connectors.** Linked steps are drawn as arrows on the canvas (flow solid, dependency
+  dashed).
+- **Zoom & filter.** Fit-to-width / zoom controls for large boards, plus filter-by-lane,
+  filter-by-system, and free-text dimming.
+- **Templates & onboarding.** Start a blueprint from a scaffold (Hotel check-in, Claims intake,
+  SaaS onboarding), set your name once via the identity chip, and tap starter prompt chips on a
+  blank board.
+- **Streaming chat.** Chat edits stream each applied op live, then the reply (one commit per turn).
+- **Export.** *Export* prints the board (Save as PDF) with the app chrome stripped out.
+- **Home management.** Search, rename, and archive blueprints from the index.
+
 ## Roadmap ideas
 
-- SVG arrows between linked steps (links currently render as chips on cards)
-- Per-commit visual diff (highlight added/removed steps between two revisions)
-- Blueprint export (PNG/PDF) for decks
+- Rich PNG export (canvas render) in addition to print-to-PDF
 - `git push` mirroring to your org's remote for backup
+- Comment threads on individual steps
+- Per-step git blame (who added each step)

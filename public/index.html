@@ -4,12 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>blueprintd</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <header class="topbar">
     <a class="wordmark" href="/">blue<span>printd</span></a>
     <span class="tag">git-versioned service blueprints</span>
+    <span class="spacer"></span>
+    <button class="btn identity" id="identity-chip" type="button" title="Your name is used for commit attribution">Set your name</button>
   </header>
 
   <main class="index-wrap">
@@ -20,51 +23,144 @@
 
     <form class="create-row" id="create-form">
       <input id="new-title" type="text" placeholder="Name the service (e.g. Hotel check-in, Claims intake)" required />
+      <select id="template-select" aria-label="Start from a template">
+        <option value="">Blank</option>
+      </select>
       <button class="btn primary" type="submit">Create blueprint</button>
     </form>
+
+    <div class="list-tools">
+      <input id="search" type="search" placeholder="Search blueprints…" />
+    </div>
 
     <ul class="bp-list" id="bp-list"></ul>
     <p class="empty" id="empty" hidden>No blueprints yet. Name one above to start.</p>
   </main>
 
-  <script>
-    const authorName = () => localStorage.getItem('bpd_author') || '';
+  <div class="modal-root" id="modal-root" hidden></div>
 
-    async function load() {
-      const res = await fetch('/api/blueprints');
-      const items = await res.json();
-      const ul = document.getElementById('bp-list');
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const el = (tag, cls, text) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+
+    // --- Identity ---
+    const getAuthor = () => localStorage.getItem('bpd_author') || '';
+    function updateIdentityChip() {
+      const name = getAuthor();
+      const chip = $('identity-chip');
+      chip.textContent = name || 'Set your name';
+      chip.classList.toggle('set', !!name);
+    }
+    $('identity-chip').addEventListener('click', () => {
+      const name = prompt('Your name (used for commit attribution):', getAuthor());
+      if (name === null) return;
+      if (name.trim()) localStorage.setItem('bpd_author', name.trim());
+      else localStorage.removeItem('bpd_author');
+      updateIdentityChip();
+    });
+
+    // --- Modal ---
+    function openModal(node) {
+      const root = $('modal-root');
+      root.innerHTML = '';
+      const back = el('div', 'modal-backdrop');
+      const box = el('div', 'modal');
+      box.append(node);
+      back.append(box);
+      back.addEventListener('mousedown', (e) => { if (e.target === back) closeModal(); });
+      root.append(back);
+      root.hidden = false;
+    }
+    function closeModal() { const r = $('modal-root'); r.hidden = true; r.innerHTML = ''; }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+    let allItems = [];
+
+    async function loadTemplates() {
+      try {
+        const res = await fetch('/api/templates');
+        const templates = await res.json();
+        for (const t of templates) {
+          const o = el('option', null, `${t.name} — ${t.description}`);
+          o.value = t.id;
+          $('template-select').append(o);
+        }
+      } catch { /* templates are optional */ }
+    }
+
+    function renderList() {
+      const q = $('search').value.trim().toLowerCase();
+      const items = allItems.filter((bp) => !q || bp.title.toLowerCase().includes(q));
+      const ul = $('bp-list');
       ul.innerHTML = '';
-      document.getElementById('empty').hidden = items.length > 0;
+      $('empty').hidden = allItems.length > 0;
       for (const bp of items) {
-        const li = document.createElement('li');
-        const a = document.createElement('a');
+        const li = el('li');
+        const a = el('a');
         a.href = '/b/' + encodeURIComponent(bp.id);
-        const name = document.createElement('span');
-        name.className = 'name';
-        name.textContent = bp.title;
-        const meta = document.createElement('span');
-        meta.className = 'meta';
-        meta.textContent = bp.phases + ' phases · ' + bp.steps + ' steps';
-        a.append(name, meta);
-        li.append(a);
+        a.append(el('span', 'name', bp.title));
+        a.append(el('span', 'meta', bp.phases + ' phases · ' + bp.steps + ' steps'));
+        const actions = el('div', 'row-actions');
+        const rename = el('button', 'icon-btn', 'Rename');
+        rename.type = 'button';
+        rename.addEventListener('click', (e) => { e.preventDefault(); renameBlueprint(bp); });
+        const del = el('button', 'icon-btn danger', 'Delete');
+        del.type = 'button';
+        del.addEventListener('click', (e) => { e.preventDefault(); deleteBlueprint(bp); });
+        actions.append(rename, del);
+        li.append(a, actions);
         ul.append(li);
       }
     }
 
-    document.getElementById('create-form').addEventListener('submit', async (e) => {
+    async function load() {
+      const res = await fetch('/api/blueprints');
+      allItems = await res.json();
+      renderList();
+    }
+
+    async function renameBlueprint(bp) {
+      const title = prompt('Rename blueprint:', bp.title);
+      if (!title || !title.trim() || title.trim() === bp.title) return;
+      const res = await fetch(`/api/blueprints/${encodeURIComponent(bp.id)}/op`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ op: 'set_title', args: { title: title.trim() }, author: getAuthor() }),
+      });
+      if (res.ok) load();
+    }
+
+    async function deleteBlueprint(bp) {
+      if (!confirm(`Archive blueprint “${bp.title}”? Its history is kept in git.`)) return;
+      const res = await fetch(`/api/blueprints/${encodeURIComponent(bp.id)}`, {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ author: getAuthor() }),
+      });
+      if (res.ok) load();
+    }
+
+    $('create-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const title = document.getElementById('new-title').value.trim();
+      const title = $('new-title').value.trim();
       if (!title) return;
       const res = await fetch('/api/blueprints', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ title, author: authorName() }),
+        body: JSON.stringify({ title, author: getAuthor(), template: $('template-select').value || undefined }),
       });
       const bp = await res.json();
       location.href = '/b/' + encodeURIComponent(bp.id);
     });
+    $('search').addEventListener('input', renderList);
 
+    updateIdentityChip();
+    loadTemplates();
     load();
   </script>
 </body>

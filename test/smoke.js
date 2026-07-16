@@ -3,6 +3,8 @@ process.env.DATA_DIR = "/tmp/blueprintd-test-" + Date.now();
 
 const { emptyBlueprint, OPS, validateBlueprint, laneFromText } = await import("../lib/schema.js");
 const store = await import("../lib/store.js");
+const { diffBlueprints } = await import("../lib/diff.js");
+const { buildFromTemplate, templateList, TEMPLATES } = await import("../lib/templates.js");
 
 let failures = 0;
 function ok(cond, name) {
@@ -60,6 +62,34 @@ ok(old.title === "Hotel check-in", "read blueprint at past revision");
 
 const list = await store.listBlueprints();
 ok(list.length === 1 && list[0].id === "bp_test", "listBlueprints");
+
+// --- diff ---
+const prev = emptyBlueprint({ id: "d", title: "d" });
+OPS.add_phase(prev, { name: "P" });
+OPS.add_step(prev, { phase: "P", lane: "frontstage", label: "Keep" });
+OPS.add_step(prev, { phase: "P", lane: "frontstage", label: "Gone" });
+const next = structuredClone(prev);
+OPS.update_step(next, { step: "Keep", description: "edited" });
+OPS.remove_step(next, { step: "Gone" });
+OPS.add_step(next, { phase: "P", lane: "backstage", label: "Fresh" });
+const d = diffBlueprints(prev, next);
+ok(d.steps.updated.length === 1, "diff detects updated step");
+ok(d.steps.removed.length === 1, "diff detects removed step");
+ok(d.steps.added.length === 1, "diff detects added step");
+ok(diffBlueprints(null, next).steps.added.length === next.steps.length, "diff vs null = all added");
+
+// --- templates ---
+ok(templateList().length === TEMPLATES.length, "templateList mirrors TEMPLATES");
+const tpl = buildFromTemplate("hotel_checkin", { blueprintId: "bp_tpl", title: "From template" });
+ok(tpl.phases.length > 0 && tpl.steps.length > 0, "buildFromTemplate scaffolds a board");
+ok(validateBlueprint(tpl).length === 0, "template blueprint validates");
+
+// --- archive ---
+await store.writeBlueprint(emptyBlueprint({ id: "bp_archive", title: "Temp" }), { author: { name: "Alice" }, message: "Create" });
+await store.deleteBlueprint("bp_archive", { author: { name: "Alice" } });
+ok((await store.readBlueprint("bp_archive")) === null, "deleteBlueprint archives the file");
+const parentOfHead = await store.commitParent((await store.history("bp_test"))[0].sha);
+ok(typeof parentOfHead === "string" && parentOfHead.length > 0, "commitParent resolves a parent sha");
 
 console.log(failures ? `\n${failures} failure(s)` : "\nAll green.");
 process.exit(failures ? 1 : 0);
