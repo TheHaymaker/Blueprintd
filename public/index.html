@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blueprintd</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/">blue<span>printd</span></a>
+    <span class="tag">git-versioned service blueprints</span>
+  </header>
+
+  <main class="index-wrap">
+    <section class="index-hero">
+      <h1>One blueprint.<br /><em>Every stakeholder’s</em> hands on it.</h1>
+      <p>Create a service blueprint, send the link around the org, and let each stakeholder amend it through chat. Every change is a git commit — attributed, reversible, and visible in the history.</p>
+    </section>
+
+    <form class="create-row" id="create-form">
+      <input id="new-title" type="text" placeholder="Name the service (e.g. Hotel check-in, Claims intake)" required />
+      <button class="btn primary" type="submit">Create blueprint</button>
+    </form>
+
+    <ul class="bp-list" id="bp-list"></ul>
+    <p class="empty" id="empty" hidden>No blueprints yet. Name one above to start.</p>
+  </main>
+
+  <script>
+    const authorName = () => localStorage.getItem('bpd_author') || '';
+
+    async function load() {
+      const res = await fetch('/api/blueprints');
+      const items = await res.json();
+      const ul = document.getElementById('bp-list');
+      ul.innerHTML = '';
+      document.getElementById('empty').hidden = items.length > 0;
+      for (const bp of items) {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '/b/' + encodeURIComponent(bp.id);
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = bp.title;
+        const meta = document.createElement('span');
+        meta.className = 'meta';
+        meta.textContent = bp.phases + ' phases · ' + bp.steps + ' steps';
+        a.append(name, meta);
+        li.append(a);
+        ul.append(li);
+      }
+    }
+
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('new-title').value.trim();
+      if (!title) return;
+      const res = await fetch('/api/blueprints', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ title, author: authorName() }),
+      });
+      const bp = await res.json();
+      location.href = '/b/' + encodeURIComponent(bp.id);
+    });
+
+    load();
+  </script>
+</body>
+</html>

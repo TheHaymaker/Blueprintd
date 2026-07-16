@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blueprintd</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/">blue<span>printd</span></a>
+    <h1 class="doc-title" id="doc-title">Loading…</h1>
+    <span class="tag" id="doc-id"></span>
+    <span class="spacer"></span>
+    <button class="btn" id="copy-link">Copy share link</button>
+  </header>
+
+  <div class="revision-banner" id="revision-banner" hidden>
+    <span id="revision-label"></span>
+    <button id="back-to-latest">Back to latest</button>
+  </div>
+
+  <div class="bp-shell">
+    <div class="canvas-pane">
+      <div class="canvas-inner">
+        <div class="bp-grid" id="bp-grid"></div>
+        <p class="empty" id="canvas-empty" hidden>
+          Blank sheet. Open the chat and describe the service — e.g. “Add phases Discover, Book, and Arrive, then map the front of house for check-in.”
+        </p>
+      </div>
+    </div>
+
+    <aside class="side-pane">
+      <div class="tabs">
+        <button id="tab-chat" class="active" type="button">Chat</button>
+        <button id="tab-history" type="button">History</button>
+      </div>
+
+      <div class="pane-body" id="chat-pane">
+        <div class="chat-log" id="chat-log">
+          <div class="msg ai">Describe a change and I’ll apply it to the blueprint. I speak the canonical language: phases, lanes (physical evidence, customer actions, frontstage / front of house, backstage / back of house, support processes), touchpoints, system dependencies, and the lines of interaction, visibility, and internal interaction.</div>
+        </div>
+        <div class="spinner" id="chat-spinner" hidden>applying changes…</div>
+      </div>
+
+      <div class="pane-body" id="history-pane" hidden></div>
+
+      <form class="chat-form" id="chat-form">
+        <div class="row">
+          <input class="author" id="author" placeholder="Your name (for commit attribution)" />
+        </div>
+        <textarea id="chat-input" placeholder="e.g. Add a backstage step in the Arrive phase: housekeeping flags the room ready in Opera PMS"></textarea>
+        <div class="row">
+          <span class="hint">Enter to send · Shift+Enter for newline</span>
+          <span class="spacer"></span>
+          <button class="btn primary" type="submit">Send</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+
+  <script src="/blueprint.js"></script>
+</body>
+</html>
