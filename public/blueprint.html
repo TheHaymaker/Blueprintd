@@ -19,6 +19,11 @@
     <button class="btn" id="copy-link">Copy share link</button>
   </header>
 
+  <div class="context-bar" id="context-bar" hidden>
+    <span class="context-text" id="context-text"></span>
+    <button class="context-edit" id="context-edit" type="button" hidden>Edit</button>
+  </div>
+
   <div class="revision-banner" id="revision-banner" hidden>
     <span id="revision-label"></span>
     <span class="spacer"></span>
@@ -33,6 +38,7 @@
           <input id="filter-text" type="search" placeholder="Filter steps…" />
           <select id="filter-lane" aria-label="Filter by lane"><option value="">All lanes</option></select>
           <select id="filter-system" aria-label="Filter by system"><option value="">All systems</option></select>
+          <select id="filter-marker" aria-label="Filter by marker"><option value="">All markers</option></select>
         </div>
         <div class="zoom-group">
           <button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -60,7 +66,7 @@
 
       <div class="pane-body" id="chat-pane">
         <div class="chat-log" id="chat-log">
-          <div class="msg ai">Describe a change and I’ll apply it to the blueprint. I speak the canonical language: phases, lanes (physical evidence, customer actions, frontstage / front of house, backstage / back of house, support processes), touchpoints, system dependencies, and the lines of interaction, visibility, and internal interaction.</div>
+          <div class="msg ai">Describe a change and I’ll apply it to the blueprint. I speak the canonical language: phases, lanes (physical evidence, customer actions, frontstage / front of house, backstage / back of house, support processes), touchpoints, system dependencies, and the lines of interaction, visibility, and internal interaction. I can also flag fail points, waits, pain points, and moments of truth, note customer emotion and step owners, and set the persona and scenario.</div>
         </div>
         <div class="prompt-chips" id="prompt-chips" hidden></div>
         <div class="spinner" id="chat-spinner" hidden>applying changes…</div>

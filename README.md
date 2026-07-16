@@ -23,7 +23,18 @@ Defined once in `lib/schema.js` and used as the data model, the validator, the A
 
 Plus the three classic lines (interaction / visibility / internal interaction), drawn and labeled on the canvas. Phases are journey stages (columns). Links are `flow` (sequence) or `dependency` (system dependency).
 
-To extend the vocabulary, edit `LANES`/`OPS`/`TOOL_DEFINITIONS` in `lib/schema.js` — everything downstream (validation, AI tools, prompt, rendering labels) picks it up.
+### The analytical layer
+
+Structure alone is a swimlane diagram; these attributes make it a decision tool. All are optional and backward-compatible.
+
+- **Markers** on a step — the notation practitioners reason with: `fail_point` and `wait` (from Shostack's original blueprint), plus `pain_point` and `moment_of_truth`. Rendered as colored badges; filterable from the toolbar.
+- **Emotion** — customer sentiment per step (`frustrated`→`delighted`, scored −2…+2), mainly on customer actions. Rendered as an emoji.
+- **Owner** and **duration** — the accountable role/team and a human-readable time on any step.
+- **Persona** and **scenario** — set via `set_context`; a blueprint should depict *one persona living one scenario*. Shown in the context bar under the title.
+
+The AI understands all of these in natural language ("mark the queue as a wait and a pain point", "customers are frustrated here", "owned by Front Desk", "set the persona to a late business traveler").
+
+To extend the vocabulary, edit `LANES`/`MARKERS`/`EMOTIONS`/`OPS`/`TOOL_DEFINITIONS` in `lib/schema.js` — everything downstream (validation, AI tools, prompt, rendering labels) picks it up.
 
 ## Run locally
 
@@ -87,7 +98,10 @@ Beyond chat editing, the UI supports:
 
 ## Roadmap ideas
 
+See `EVALUATION.md` for a full critique of the tool against service-design practice and a tiered roadmap. Near-term:
+
+- Per-step metrics/KPI values (cost, drop-off, CSAT) and a metrics/issues summary
 - Rich PNG export (canvas render) in addition to print-to-PDF
+- Comment threads on individual steps; per-step git blame (who added each step)
+- Structured image evidence, channels, and explicit persona/journey-map objects with cross-blueprint linkage
 - `git push` mirroring to your org's remote for backup
-- Comment threads on individual steps
-- Per-step git blame (who added each step)

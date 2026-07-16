@@ -1,7 +1,7 @@
 // Smoke test: canonical-language ops + git store round-trip, no AI required.
 process.env.DATA_DIR = "/tmp/blueprintd-test-" + Date.now();
 
-const { emptyBlueprint, OPS, validateBlueprint, laneFromText } = await import("../lib/schema.js");
+const { emptyBlueprint, OPS, validateBlueprint, laneFromText, markerFromText, emotionFromText } = await import("../lib/schema.js");
 const store = await import("../lib/store.js");
 const { diffBlueprints } = await import("../lib/diff.js");
 const { buildFromTemplate, templateList, TEMPLATES } = await import("../lib/templates.js");
@@ -44,6 +44,39 @@ bp.steps[0].lane = "bogus";
 ok(validateBlueprint(bp).length > 0, "validator catches bad lane");
 bp.steps[0].lane = "backstage";
 
+// --- analytical layer: markers, emotion, owner, duration, context ---
+ok(markerFromText("failure") === "fail_point", "alias: failure → fail_point");
+ok(markerFromText("bottleneck") === "wait", "alias: bottleneck → wait");
+ok(emotionFromText("angry") === "frustrated", "alias: angry → frustrated");
+ok(emotionFromText("") === "", "empty emotion resolves to cleared");
+ok(emotionFromText("furious???") === null, "unresolvable emotion → null");
+
+OPS.set_context(bp, { persona: "Late traveler", scenario: "Front-desk check-in" });
+ok(bp.persona === "Late traveler" && bp.scenario === "Front-desk check-in", "set_context sets persona and scenario");
+
+OPS.update_step(bp, { step: bp.steps[0].id, markers: ["wait", "fail_point", "wait"], emotion: "unhappy", owner: "Front Desk", duration: "~3 min" });
+ok(bp.steps[0].markers.length === 2, "update_step dedupes markers");
+ok(bp.steps[0].emotion === "unhappy" && bp.steps[0].owner === "Front Desk" && bp.steps[0].duration === "~3 min", "update_step sets emotion/owner/duration");
+
+let threwMarker = false;
+try { OPS.update_step(bp, { step: bp.steps[0].id, markers: ["nope"] }); } catch { threwMarker = true; }
+ok(threwMarker, "unknown marker is rejected by the op");
+
+ok(validateBlueprint(bp).length === 0, "blueprint with analytical fields validates");
+
+const badEmotion = structuredClone(bp);
+badEmotion.steps[0].emotion = "furious";
+ok(validateBlueprint(badEmotion).length > 0, "validator catches bad emotion");
+
+// backward compat: a pre-analytical blueprint (no new fields) still validates
+const legacy = {
+  id: "leg", title: "Legacy", createdAt: "2024-01-01",
+  phases: [{ id: "p1", name: "P" }],
+  steps: [{ id: "s1", phaseId: "p1", lane: "frontstage", label: "Legacy step" }],
+  links: [],
+};
+ok(validateBlueprint(legacy).length === 0, "legacy blueprint (no analytical fields) still validates");
+
 // --- git store ---
 await store.initStore();
 await store.writeBlueprint(bp, { author: { name: "Alice" }, message: "Create blueprint" });
@@ -77,6 +110,11 @@ ok(d.steps.updated.length === 1, "diff detects updated step");
 ok(d.steps.removed.length === 1, "diff detects removed step");
 ok(d.steps.added.length === 1, "diff detects added step");
 ok(diffBlueprints(null, next).steps.added.length === next.steps.length, "diff vs null = all added");
+
+const em1 = structuredClone(prev);
+const em2 = structuredClone(prev);
+OPS.update_step(em2, { step: "Keep", emotion: "delighted" });
+ok(diffBlueprints(em1, em2).steps.updated.length === 1, "diff detects an emotion-only change");
 
 // --- templates ---
 ok(templateList().length === TEMPLATES.length, "templateList mirrors TEMPLATES");

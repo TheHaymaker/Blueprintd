@@ -12,7 +12,7 @@ import {
   readBlueprintAt,
   commitParent,
 } from "./lib/store.js";
-import { emptyBlueprint, LANES, LINES, OPS, validateBlueprint } from "./lib/schema.js";
+import { emptyBlueprint, LANES, LINES, MARKERS, EMOTIONS, OPS, validateBlueprint } from "./lib/schema.js";
 import { diffBlueprints } from "./lib/diff.js";
 import { templateById, templateList, buildFromTemplate } from "./lib/templates.js";
 import { runChatEdit } from "./lib/ai.js";
@@ -29,7 +29,7 @@ app.get("/b/:id", (_req, res) => res.sendFile(path.join(__dirname, "public", "bl
 
 // --- API ----------------------------------------------------------------------
 
-app.get("/api/meta", (_req, res) => res.json({ lanes: LANES, lines: LINES }));
+app.get("/api/meta", (_req, res) => res.json({ lanes: LANES, lines: LINES, markers: MARKERS, emotions: EMOTIONS }));
 
 app.get("/api/templates", (_req, res) => res.json(templateList()));
 
