@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>blueprintd</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -12,20 +13,41 @@
     <h1 class="doc-title" id="doc-title">Loading…</h1>
     <span class="tag" id="doc-id"></span>
     <span class="spacer"></span>
+    <button class="btn identity" id="identity-chip" type="button" title="Your name is used for commit attribution">Set your name</button>
+    <button class="btn" id="undo-btn" type="button" title="Undo the most recent change" hidden>Undo</button>
+    <button class="btn" id="export-btn" type="button" title="Print or save the board as PDF">Export</button>
     <button class="btn" id="copy-link">Copy share link</button>
   </header>
 
   <div class="revision-banner" id="revision-banner" hidden>
     <span id="revision-label"></span>
+    <span class="spacer"></span>
+    <button id="restore-rev">Restore this revision</button>
     <button id="back-to-latest">Back to latest</button>
   </div>
 
   <div class="bp-shell">
     <div class="canvas-pane">
+      <div class="canvas-toolbar" id="canvas-toolbar" hidden>
+        <div class="filter-group">
+          <input id="filter-text" type="search" placeholder="Filter steps…" />
+          <select id="filter-lane" aria-label="Filter by lane"><option value="">All lanes</option></select>
+          <select id="filter-system" aria-label="Filter by system"><option value="">All systems</option></select>
+        </div>
+        <div class="zoom-group">
+          <button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+          <span class="zoom-level mono" id="zoom-level">100%</span>
+          <button class="btn" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          <button class="btn" id="zoom-fit" type="button">Fit</button>
+        </div>
+      </div>
       <div class="canvas-inner">
-        <div class="bp-grid" id="bp-grid"></div>
+        <div class="zoom-wrap" id="zoom-wrap">
+          <svg class="bp-arrows" id="bp-arrows" aria-hidden="true"></svg>
+          <div class="bp-grid" id="bp-grid"></div>
+        </div>
         <p class="empty" id="canvas-empty" hidden>
-          Blank sheet. Open the chat and describe the service — e.g. “Add phases Discover, Book, and Arrive, then map the front of house for check-in.”
+          Blank sheet. Describe the service in chat — or tap a starter prompt — e.g. “Add phases Discover, Book, and Arrive, then map the front of house for check-in.”
         </p>
       </div>
     </div>
@@ -40,15 +62,13 @@
         <div class="chat-log" id="chat-log">
           <div class="msg ai">Describe a change and I’ll apply it to the blueprint. I speak the canonical language: phases, lanes (physical evidence, customer actions, frontstage / front of house, backstage / back of house, support processes), touchpoints, system dependencies, and the lines of interaction, visibility, and internal interaction.</div>
         </div>
+        <div class="prompt-chips" id="prompt-chips" hidden></div>
         <div class="spinner" id="chat-spinner" hidden>applying changes…</div>
       </div>
 
       <div class="pane-body" id="history-pane" hidden></div>
 
       <form class="chat-form" id="chat-form">
-        <div class="row">
-          <input class="author" id="author" placeholder="Your name (for commit attribution)" />
-        </div>
         <textarea id="chat-input" placeholder="e.g. Add a backstage step in the Arrive phase: housekeeping flags the room ready in Opera PMS"></textarea>
         <div class="row">
           <span class="hint">Enter to send · Shift+Enter for newline</span>
@@ -58,6 +78,8 @@
       </form>
     </aside>
   </div>
+
+  <div class="modal-root" id="modal-root" hidden></div>
 
   <script src="/blueprint.js"></script>
 </body>
