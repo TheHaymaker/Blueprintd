@@ -177,7 +177,39 @@ input, textarea { font: inherit; }
 .chip.sys { border-color: var(--prussian); color: var(--prussian); }
 .chip.dep { border-style: dashed; border-color: var(--prussian); color: var(--prussian); }
 .chip.flow { border-color: var(--grid); }
+.chip.owner { border-color: var(--ink-soft); color: var(--ink-soft); }
+.chip.dur { border-color: var(--grid); color: var(--ink-soft); font-style: italic; }
 .step-id { font-family: var(--mono); font-size: 9px; color: #9aa096; margin-top: 5px; }
+
+/* --- Analytical layer: markers + emotion --- */
+.step .flags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; align-items: center; }
+.marker {
+  font-family: var(--mono); font-size: 10px; font-weight: 700; line-height: 1;
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 3px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid; color: #fff;
+}
+.marker.fail_point { background: #c2261f; border-color: #8f1a15; }
+.marker.wait { background: #b8862b; border-color: #8a6420; }
+.marker.pain_point { background: #d1651f; border-color: #a04d15; }
+.marker.moment_of_truth { background: #6b3fa0; border-color: #4f2d78; }
+.emotion { font-size: 14px; line-height: 1; }
+
+/* --- Context bar (persona + scenario) --- */
+.context-bar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 7px 20px; background: var(--card);
+  border-bottom: 1px solid var(--grid);
+  font-size: 13px;
+}
+.context-text { color: var(--ink); }
+.context-text.muted { color: var(--ink-soft); font-style: italic; }
+.context-edit {
+  border: 1px solid var(--grid); background: var(--vellum); color: var(--ink-soft);
+  border-radius: 3px; padding: 2px 8px; font-family: var(--mono); font-size: 11px;
+  white-space: nowrap;
+}
+.context-edit:hover { border-color: var(--prussian); color: var(--prussian); }
 
 /* --- Side pane: tabs, chat, history --- */
 .tabs { display: flex; border-bottom: 1.5px solid var(--ink); }
@@ -330,6 +362,12 @@ input, textarea { font: inherit; }
   padding: 7px 10px; border: 1.5px solid var(--ink); border-radius: 4px; background: #fff; font-size: 13.5px;
 }
 .modal-form textarea { resize: vertical; min-height: 52px; }
+.marker-picker { display: flex; flex-direction: column; gap: 6px; }
+.marker-option { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.marker-option input[type="checkbox"] {
+  width: auto; padding: 0; border: 0; box-shadow: none; flex: none; margin: 0;
+}
+.marker-option-label { font-family: var(--mono); font-size: 12px; }
 .modal-actions { display: flex; gap: 8px; align-items: center; }
 .modal-actions .spacer { flex: 1; }
 .btn.danger { border-color: var(--redline); color: var(--redline); }
@@ -342,7 +380,7 @@ input, textarea { font: inherit; }
 
 /* --- Print / export --- */
 @media print {
-  .topbar, .side-pane, .canvas-toolbar, .revision-banner, .add-step, #toast, .modal-root { display: none !important; }
+  .topbar, .side-pane, .canvas-toolbar, .revision-banner, .add-step, #toast, .modal-root, .context-edit { display: none !important; }
   .bp-shell { display: block; height: auto; }
   .canvas-pane { overflow: visible; }
   .zoom-wrap { transform: none !important; }

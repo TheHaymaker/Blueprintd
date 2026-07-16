@@ -20,6 +20,8 @@ const svgEl = (tag, attrs = {}) => {
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   return n;
 };
+const markerMeta = (id) => (meta.markers || []).find((m) => m.id === id) || null;
+const emotionMeta = (id) => (meta.emotions || []).find((e) => e.id === id) || null;
 
 // --- Identity -----------------------------------------------------------------
 
@@ -124,6 +126,7 @@ function render(bp) {
   $('doc-title').textContent = bp.title;
   $('doc-id').textContent = bp.id;
   document.title = bp.title + ' — blueprintd';
+  renderContext(bp);
 
   const grid = $('bp-grid');
   grid.innerHTML = '';
@@ -182,13 +185,87 @@ function render(bp) {
   applyFilter();
 }
 
+// Persona + scenario banner: a blueprint depicts one persona living one scenario.
+function renderContext(bp) {
+  const bar = $('context-bar');
+  const text = $('context-text');
+  const editBtn = $('context-edit');
+  const persona = (bp.persona || '').trim();
+  const scenario = (bp.scenario || '').trim();
+  const hasContext = persona || scenario;
+  const editable = !isReadOnly();
+  if (!hasContext && !editable) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const parts = [];
+  if (persona) parts.push(`Persona: ${persona}`);
+  if (scenario) parts.push(`Scenario: ${scenario}`);
+  text.textContent = parts.length
+    ? parts.join('  ·  ')
+    : 'No persona or scenario set — a blueprint should depict one persona living one scenario.';
+  text.classList.toggle('muted', !parts.length);
+  editBtn.hidden = !editable;
+  editBtn.textContent = parts.length ? 'Edit' : '+ Add persona & scenario';
+}
+
+function openContextEditor() {
+  const bp = viewing || current;
+  const form = el('form', 'modal-form');
+  form.append(el('h3', null, 'Blueprint context'));
+  form.append(el('p', 'modal-hint', 'A service blueprint depicts one persona living through one specific scenario. Naming them keeps the board focused.'));
+  const persona = el('input');
+  persona.placeholder = 'e.g. Business traveler arriving late';
+  persona.value = bp.persona || '';
+  form.append(field('Persona', persona));
+  const scenario = el('input');
+  scenario.placeholder = 'e.g. Books online, checks in at the desk';
+  scenario.value = bp.scenario || '';
+  form.append(field('Scenario', scenario));
+  const actions = el('div', 'modal-actions');
+  actions.append(el('span', 'spacer'));
+  const cancel = el('button', 'btn', 'Cancel');
+  cancel.type = 'button';
+  cancel.addEventListener('click', closeModal);
+  const save = el('button', 'btn primary', 'Save');
+  save.type = 'submit';
+  actions.append(cancel, save);
+  form.append(actions);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    closeModal();
+    try { await applyOp('set_context', { persona: persona.value.trim(), scenario: scenario.value.trim() }); toast('Context updated'); }
+    catch (err) { toast(err.message, 'err'); }
+  });
+  openModal(form);
+  persona.focus();
+}
+
 function renderStep(s, bp) {
   const card = el('div', 'step' + stepDiffClass(s.id));
   card.dataset.id = s.id;
+
+  const markers = (s.markers || []).map(markerMeta).filter(Boolean);
+  const emo = s.emotion ? emotionMeta(s.emotion) : null;
+  if (markers.length || emo) {
+    const flags = el('div', 'flags');
+    for (const m of markers) {
+      const b = el('span', 'marker ' + m.id, m.symbol);
+      b.title = `${m.name} — ${m.description}`;
+      flags.append(b);
+    }
+    if (emo) {
+      const e = el('span', 'emotion', emo.emoji);
+      e.title = 'Customer: ' + emo.label;
+      flags.append(e);
+    }
+    card.append(flags);
+  }
+
   card.append(el('div', 'label', s.label));
   if (s.description) card.append(el('div', 'desc', s.description));
 
   const chips = el('div', 'chips');
+  if (s.owner) chips.append(el('span', 'chip owner', '@ ' + s.owner));
+  if (s.duration) chips.append(el('span', 'chip dur', s.duration));
   for (const sys of s.systems || []) chips.append(el('span', 'chip sys', sys));
   if (chips.children.length) card.append(chips);
 
@@ -241,6 +318,44 @@ function openStepEditor(step, seed) {
   }
   form.append(field('Phase', phaseSel));
 
+  const owner = el('input');
+  owner.placeholder = 'Accountable role or team, e.g. Front Desk';
+  owner.value = step?.owner || '';
+  form.append(field('Owner', owner));
+
+  const duration = el('input');
+  duration.placeholder = 'e.g. ~2 min, 24 h SLA';
+  duration.value = step?.duration || '';
+  form.append(field('Duration', duration));
+
+  const emotionSel = el('select');
+  const none = el('option', null, '— none —');
+  none.value = '';
+  emotionSel.append(none);
+  for (const e of (meta.emotions || [])) {
+    const o = el('option', null, `${e.emoji}  ${e.label}`);
+    o.value = e.id;
+    if (step?.emotion === e.id) o.selected = true;
+    emotionSel.append(o);
+  }
+  form.append(field('Customer emotion', emotionSel));
+
+  const markerWrap = el('div', 'marker-picker');
+  const selectedMarkers = new Set(step?.markers || []);
+  const markerBoxes = [];
+  for (const m of (meta.markers || [])) {
+    const lab = el('label', 'marker-option');
+    const cb = el('input');
+    cb.type = 'checkbox';
+    cb.value = m.id;
+    cb.checked = selectedMarkers.has(m.id);
+    lab.append(cb, el('span', 'marker-option-label', `${m.symbol}  ${m.name}`));
+    lab.title = m.description;
+    markerWrap.append(lab);
+    markerBoxes.push(cb);
+  }
+  form.append(field('Markers', markerWrap));
+
   const actions = el('div', 'modal-actions');
   if (!isNew) {
     const del = el('button', 'btn danger', 'Delete');
@@ -264,18 +379,23 @@ function openStepEditor(step, seed) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const sys = systems.value.split(',').map((x) => x.trim()).filter(Boolean);
+    const markers = markerBoxes.filter((c) => c.checked).map((c) => c.value);
     closeModal();
     try {
       if (isNew) {
         await applyOp('add_step', {
           phase: phaseSel.value, lane: laneSel.value,
           label: label.value.trim(), description: desc.value.trim(), systems: sys,
+          owner: owner.value.trim(), duration: duration.value.trim(),
+          emotion: emotionSel.value, markers,
         });
         toast('Step added');
       } else {
         await applyOp('update_step', {
           step: step.id, label: label.value.trim(), description: desc.value.trim(),
           systems: sys, lane: laneSel.value, phase: phaseSel.value,
+          owner: owner.value.trim(), duration: duration.value.trim(),
+          emotion: emotionSel.value, markers,
         });
         toast('Step updated');
       }
@@ -407,6 +527,12 @@ function populateFilters(bp) {
       const o = el('option', null, l.name); o.value = l.id; laneSel.append(o);
     }
   }
+  const markerSel = $('filter-marker');
+  if (markerSel.options.length <= 1) {
+    for (const m of (meta.markers || [])) {
+      const o = el('option', null, `${m.symbol}  ${m.name}`); o.value = m.id; markerSel.append(o);
+    }
+  }
   const sysSel = $('filter-system');
   const prev = sysSel.value;
   const systems = [...new Set((bp.steps || []).flatMap((s) => s.systems || []))].sort();
@@ -419,14 +545,16 @@ function applyFilter() {
   const text = $('filter-text').value.trim().toLowerCase();
   const lane = $('filter-lane').value;
   const sys = $('filter-system').value;
-  const active = !!(text || lane || sys);
+  const marker = $('filter-marker').value;
+  const active = !!(text || lane || sys || marker);
   for (const card of $('bp-grid').querySelectorAll('.step')) {
     const s = stepIndex[card.dataset.id];
     if (!s) continue;
     let show = true;
     if (lane && s.lane !== lane) show = false;
     if (sys && !(s.systems || []).includes(sys)) show = false;
-    if (text && !`${s.label} ${s.description || ''} ${(s.systems || []).join(' ')}`.toLowerCase().includes(text)) show = false;
+    if (marker && !(s.markers || []).includes(marker)) show = false;
+    if (text && !`${s.label} ${s.description || ''} ${(s.systems || []).join(' ')} ${s.owner || ''}`.toLowerCase().includes(text)) show = false;
     card.classList.toggle('dimmed', active && !show);
   }
   refreshArrows();
@@ -453,6 +581,8 @@ const PROMPT_EXAMPLES = [
   'Map the front of house for check-in',
   'Add a backstage step: housekeeping preps the room',
   'Link the desk greeting to the Opera PMS lookup',
+  'Mark the front-desk queue as a wait and a pain point',
+  'Set the persona to a late business traveler',
 ];
 function renderPromptChips(show) {
   const box = $('prompt-chips');
@@ -693,6 +823,8 @@ $('export-btn').addEventListener('click', () => window.print());
 $('filter-text').addEventListener('input', applyFilter);
 $('filter-lane').addEventListener('change', applyFilter);
 $('filter-system').addEventListener('change', applyFilter);
+$('filter-marker').addEventListener('change', applyFilter);
+$('context-edit').addEventListener('click', openContextEditor);
 $('zoom-in').addEventListener('click', () => setZoom(zoom + 0.1));
 $('zoom-out').addEventListener('click', () => setZoom(zoom - 0.1));
 $('zoom-fit').addEventListener('click', fitZoom);

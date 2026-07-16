@@ -46,17 +46,19 @@ lib/store.js ──► isomorphic-git repo on DATA_DIR/repo
 
 ## Roadmap
 
+See `EVALUATION.md` for a critique against service-design practice (Shostack, Bitner, NN/g, TiSDD) and a tiered roadmap. The **analytical layer is now shipped**: step markers (fail point, wait, pain point, moment of truth), customer emotion, step owner and duration, and blueprint-level persona + scenario — all backward-compatible and understood by the AI.
+
 Near-term, in rough priority order:
 
-- **SVG arrows between linked steps.** Links currently render as chips on cards; draw real connectors on the canvas.
-- **Per-commit visual diff.** Highlight added / removed / moved steps between two revisions in the History panel.
-- **Blueprint export (PNG/PDF).** For putting blueprints into decks.
+- **Per-step metrics/KPI values** (cost, drop-off, CSAT) plus a metrics/issues summary panel.
+- **Blueprint export (PNG).** Rich canvas render in addition to print-to-PDF, for putting blueprints into decks.
 - **`git push` mirroring.** Back the on-volume repo up to the org's remote.
 
 Later / exploratory:
 
-- Extend the canonical vocabulary (new lanes or link types) — the schema is designed so everything downstream picks it up from one edit.
-- Comment threads on individual steps.
+- Extend the canonical vocabulary further — the schema is designed so everything downstream picks it up from one edit (`LANES`/`MARKERS`/`EMOTIONS`/`OPS`).
+- Comment threads on individual steps; per-step git blame.
+- Structured image evidence, channels per touchpoint, explicit persona/journey-map objects.
 - SSO integration guidance baked into deploy docs.
 - Multi-blueprint linking (shared support-process lanes across journeys).
 
